@@ -1,28 +1,48 @@
 from pathlib import Path
 import sys
 
+from atomforge_core.resources.resource_models import ExecutionResources
+from atomforge_testing import (
+    ModelEnvironmentContract,
+    ModelEnvironmentResolutionContract,
+    ModelManifestCase,
+    ModelManifestContract,
+    ModelManifestSymbolContract,
+    ModelRegistryContract,
+    ModelSinglePointRuntimeContract,
+    ModelSpecContract,
+)
 
 PLUGIN_SRC = Path(__file__).resolve().parents[1] / "src"
+PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 
 if str(PLUGIN_SRC) not in sys.path:
     sys.path.insert(0, str(PLUGIN_SRC))
 
+from atomforge_mace.manifest import mace_manifest  # noqa: E402
 
-def test_mace_public_reexport_and_manifest_symbols():
-    from atomforge_mace import MACE
-    from atomforge_mace.manifest import mace_manifest
-    from atomforge_mace.spec import MACE as MACESpec
+RUNTIME_RESOURCES = ExecutionResources(accelerator="cpu", precision="f32")
 
-    assert MACE is MACESpec
-    assert mace_manifest.model_spec.load_symbol() is MACESpec
-    assert mace_manifest.executor_cls.load_symbol().__name__ == "MACEExecutor"
-    assert mace_manifest.supported_properties.load_symbol()
-    assert str(mace_manifest.environment_factory_cls) == (
-        "atomforge_mace.environment:MACEEnvironmentFactory"
+
+def mace_spec_factory(model_cls):
+    return model_cls(model="medium", dispersion=False)
+
+
+class TestMACEManifest(
+    ModelManifestContract,
+    ModelManifestSymbolContract,
+    ModelSpecContract,
+    ModelRegistryContract,
+    ModelEnvironmentContract,
+    ModelEnvironmentResolutionContract,
+    ModelSinglePointRuntimeContract,
+):
+    manifest_case = ModelManifestCase(
+        manifest=mace_manifest,
+        entry_point_name="mace",
+        entry_point_package="atomforge-mace",
+        pyproject_path=PYPROJECT,
+        expected_entry_point_target="atomforge_mace.manifest:mace_manifest",
+        model_spec_factory=mace_spec_factory,
+        runtime_exec_resources=RUNTIME_RESOURCES,
     )
-    assert mace_manifest.environment_factory_cls.load_symbol()
-    assert mace_manifest.metadata.load_symbol().id == "mace"
-    assert mace_manifest.resource_capabilities.load_symbol().precision == [
-        "f32",
-        "f64",
-    ]

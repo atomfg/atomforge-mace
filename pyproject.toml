@@ -11,6 +11,12 @@ dependencies = [
     "atomforge_core",
 ]
 
+[dependency-groups]
+dev = [
+    "atomforge-testing[runtime]",
+    "pytest>=9.0.3",
+]
+
 [project.entry-points.'atomforge.model']
 mace = "atomforge_mace.manifest:mace_manifest"
 
@@ -19,4 +25,11 @@ requires = ["uv_build>=0.11.7,<0.12.0"]
 build-backend = "uv_build"
 
 [tool.uv.sources]
-atomforge_core = { path="../../packages/atomforge-core", editable=true }
+atomforge_core = { path="../../atomforge/packages/atomforge-core", editable=true }
+atomforge_testing = { path="../../atomforge/packages/atomforge-testing", editable=true }
+
+[tool.pytest.ini_options]
+markers = [
+    "atomforge_environment: opt-in AtomForge environment resolver contracts",
+    "atomforge_runtime: opt-in AtomForge runtime execution contracts",
+]
