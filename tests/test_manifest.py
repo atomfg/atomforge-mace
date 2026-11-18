@@ -63,7 +63,7 @@ def test_mace_profile_constraints():
     assert frozenset(tested.requirements) == frozenset(
         ("mace-torch==0.3.16", "torch==2.14.0", "ase==3.29.0")
     )
-    assert latest.python == ">=3.12"
+    assert latest.python == "<3.15,>=3.12"
     assert frozenset(latest.requirements) == frozenset(
         ("mace-torch>=0.3.16", "torch>=2.14.0", "ase>=3.29.0")
     )
