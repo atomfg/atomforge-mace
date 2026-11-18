@@ -27,9 +27,3 @@ build-backend = "uv_build"
 [tool.uv.sources]
 atomforge_core = { path="../../atomforge/packages/atomforge-core", editable=true }
 atomforge_testing = { path="../../atomforge/packages/atomforge-testing", editable=true }
-
-[tool.pytest.ini_options]
-markers = [
-    "atomforge_environment: opt-in AtomForge environment resolver contracts",
-    "atomforge_runtime: opt-in AtomForge runtime execution contracts",
-]
