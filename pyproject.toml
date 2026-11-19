@@ -13,7 +13,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "atomforge-testing[runtime]",
+    "atomforge-testing[runtime,regression]",
     "pytest>=9.0.3",
 ]
 
