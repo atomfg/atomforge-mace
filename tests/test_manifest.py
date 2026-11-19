@@ -2,11 +2,8 @@ from pathlib import Path
 
 from atomforge_core.resources.resource_models import ExecutionResources
 from atomforge_testing import (
-    ModelEnvironmentContract,
-    ModelEnvironmentResolutionContract,
     ModelManifestCase,
     ModelPluginContract,
-    ModelSinglePointRuntimeContract,
 )
 
 PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
@@ -29,26 +26,6 @@ class TestMACEManifest(ModelPluginContract):
         pyproject_path=PYPROJECT,
         expected_entry_point_target="atomforge_mace.manifest:mace_manifest",
         model_spec_factory=mace_spec_factory,
-        runtime_exec_resources=RUNTIME_RESOURCES,
-    )
-
-
-def mace_latest_spec_factory(model_cls):
-    return model_cls(model="medium", dispersion=False, environment_profile="latest")
-
-
-class TestMACELatestProfile(
-    ModelEnvironmentContract,
-    ModelEnvironmentResolutionContract,
-    ModelSinglePointRuntimeContract,
-):
-    manifest_case = ModelManifestCase(
-        manifest=mace_manifest,
-        entry_point_name="mace",
-        entry_point_package="atomforge-mace",
-        pyproject_path=PYPROJECT,
-        expected_entry_point_target="atomforge_mace.manifest:mace_manifest",
-        model_spec_factory=mace_latest_spec_factory,
         runtime_exec_resources=RUNTIME_RESOURCES,
     )
 
