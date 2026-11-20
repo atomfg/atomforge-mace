@@ -31,7 +31,7 @@ class MACEExecutor(ModelExecutor[MACE]):
         else:
             default_dtype = "float32"
 
-        if resolved_resources.accelerator == "gpu":
+        if resolved_resources.accelerator == "cuda":
             device = "cuda"
         elif resolved_resources.accelerator == "mps":
             device = "mps"

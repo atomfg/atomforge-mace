@@ -7,8 +7,8 @@ model_kind = "mace"
 MACESupportedProperties = frozenset({Property.ENERGY, Property.FORCES})
 
 MACEResourceCapabilities = ResourceCapabilities(
-    accelerator=["cpu", "gpu"],
-    precision=["f32", "f64"],
+    accelerator=["cpu", "cuda"],
+    precision={"cpu": ["f32", "f64"], "cuda": ["f32", "f64"]},
 )
 
 MACEMetadata = ModelMetadata(
