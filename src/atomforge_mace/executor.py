@@ -50,16 +50,21 @@ class MACEExecutor(ModelExecutor[MACE]):
     def compute(
         self, structure: StructureData, properties: frozenset[Property]
     ) -> ModelResult:
+        import numpy as np
+
         atoms = self.convert_structure(structure)
         atoms.calc = self._calc
 
+        # ModelResult holds a float energy and float64 arrays whatever dtype
+        # the model ran in (float32 by default); np.array copies, so the result
+        # owns its memory.
         if Property.FORCES in properties:
-            forces = atoms.get_forces()
+            forces = np.array(atoms.get_forces(), dtype=np.float64)
         else:
             forces = None
 
         if Property.ENERGY in properties:
-            energy = atoms.get_potential_energy()
+            energy = float(atoms.get_potential_energy())
         else:
             energy = None
 
