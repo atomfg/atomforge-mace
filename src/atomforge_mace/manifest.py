@@ -10,4 +10,5 @@ mace_manifest = ModelManifest(
     resource_capabilities="atomforge_mace.definitions:MACEResourceCapabilities",
     distribution=["atomforge_mace"],
     probe="atomforge_runtime.probes.torch_probe:torch_probe",
+    variant_info="atomforge_mace.definitions:mace_variant_info",
 )
