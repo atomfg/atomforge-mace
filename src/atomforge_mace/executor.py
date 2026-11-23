@@ -14,8 +14,11 @@ class MACEExecutor(ModelExecutor[MACE]):
         super().__init__(spec, resolved_resources)
         from mace.calculators import mace_mp
 
+        # A local model file replaces the foundation model; atomforge has
+        # checked its hash.
+        model = spec.model if spec.weights is None else str(spec.weights.path)
         self._calc = mace_mp(
-            model=spec.model,
+            model=model,
             dispersion=spec.dispersion,
             **self.resource_conversion(resolved_resources),
         )
