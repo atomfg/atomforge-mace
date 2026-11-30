@@ -17,11 +17,32 @@ class MACEExecutor(ModelExecutor[MACE]):
         # A local model file replaces the foundation model; atomforge has
         # checked its hash.
         model = spec.model if spec.weights is None else str(spec.weights.path)
+        head = {} if spec.head is None else {"head": spec.head}
         self._calc = mace_mp(
             model=model,
             dispersion=spec.dispersion,
+            **head,
             **self.resource_conversion(resolved_resources),
         )
+        # mace-torch uses the model's last head, with a warning, when the
+        # requested one is missing; a file's heads may differ from those the
+        # spec checked.
+        if spec.head is not None:
+            calc = self._mace_calculator()
+            if calc.head != spec.head:
+                raise ValueError(
+                    f"head {spec.head} is not in the loaded model {model}; "
+                    f"its heads are: {', '.join(sorted(calc.available_heads))}"
+                )
+
+    def _mace_calculator(self):
+        """The MACECalculator, also when mace_mp wraps it with D3 in a
+        SumCalculator."""
+        from mace.calculators import MACECalculator
+
+        if isinstance(self._calc, MACECalculator):
+            return self._calc
+        return next(c for c in self._calc.mixer.calcs if isinstance(c, MACECalculator))
 
     def resource_conversion(
         self, resolved_resources: ResolvedResources
