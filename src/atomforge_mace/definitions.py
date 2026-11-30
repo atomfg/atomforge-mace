@@ -107,13 +107,54 @@ def checkpoint_url(model: str) -> str:
     return _VARIANTS[model][0]
 
 
+# The heads of the multihead models, as their checkpoints list them
+# (`model.heads`; tests/mace_heads.py records them). mh-1 has no rgd1_b3lyp,
+# although its model card lists it.
+MULTIHEAD_HEADS = {
+    "mh-0": frozenset(
+        {
+            "rgd1_b3lyp",
+            "matpes_r2scan",
+            "mp_pbe_refit_add",
+            "omol",
+            "spice_wB97M",
+            "oc20_usemppbe",
+            "omat_pbe",
+        }
+    ),
+    "mh-1": frozenset(
+        {
+            "matpes_r2scan",
+            "mp_pbe_refit_add",
+            "spice_wB97M",
+            "oc20_usemppbe",
+            "omol",
+            "omat_pbe",
+        }
+    ),
+}
+
+# By head: the data set it was fit to and its level of theory, from the
+# MACE-MH-1 paper (arXiv:2510.25380, sec. IV) and model card
+# (huggingface.co/mace-foundations/mace-mh-1). Neither describes mh-0
+# separately; its heads of the same name are taken to be the same.
+_HEAD_INFO = {
+    "omat_pbe": (("OMat24",), "PBE/PBE+U"),
+    "mp_pbe_refit_add": (("MPtrj",), "PBE/PBE+U"),
+    "matpes_r2scan": (("MatPES-r2SCAN",), "r2SCAN"),
+    "oc20_usemppbe": (("OC20",), "PBE"),
+    "omol": (("OMol25",), "wB97M-V"),
+    "spice_wB97M": (("SPICE",), "wB97M-D3(BJ)/def2-TZVP"),
+    "rgd1_b3lyp": (("RGD1",), "B3LYP/6-31G*"),
+}
+
+
 def mace_variant_info(spec) -> VariantInfo:
     url, training_data, level_of_theory = _VARIANTS[spec.model]
-    description = (
-        "Multi-head model, evaluated with its default head."
-        if spec.model.startswith("mh-")
-        else None
-    )
+    description = None
+    if spec.head is not None:
+        training_data, level_of_theory = _HEAD_INFO[spec.head]
+        description = f"Multihead model, evaluated with its {spec.head} head."
     return VariantInfo(
         description=description,
         training_data=training_data,
