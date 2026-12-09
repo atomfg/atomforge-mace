@@ -15,12 +15,11 @@ import shutil
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from atomforge_core.model.weights import LocalWeights
 from atomforge_core.property import Property
 from atomforge_core.resources.resource_models import ExecutionResources
 from atomforge_core.structure import StructureData
+from pydantic import ValidationError
 
 from atomforge_mace.definitions import checkpoint_url, mace_variant_info
 from atomforge_mace.spec import MACE, MACEModel

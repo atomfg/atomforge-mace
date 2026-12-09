@@ -5,7 +5,9 @@ from atomforge_core.model.result import ModelResult
 from atomforge_core.property import Property
 from atomforge_core.resources.resource_models import ResolvedResources
 from atomforge_core.structure import StructureData
+from atomforge_core.structure_support import UnsupportedStructureError
 
+from atomforge_mace.definitions import checkpoint_source
 from atomforge_mace.spec import MACE
 
 
@@ -14,9 +16,9 @@ class MACEExecutor(ModelExecutor[MACE]):
         super().__init__(spec, resolved_resources)
         from mace.calculators import mace_mp
 
-        # A local model file replaces the foundation model; atomforge has
-        # checked its hash.
-        model = spec.model if spec.weights is None else str(spec.weights.path)
+        # The pinned checkpoint URL, or a local model file in place of the
+        # foundation model (atomforge has checked its hash).
+        model = checkpoint_source(spec)
         head = {} if spec.head is None else {"head": spec.head}
         self._calc = mace_mp(
             model=model,
@@ -34,6 +36,12 @@ class MACEExecutor(ModelExecutor[MACE]):
                     f"head {spec.head} is not in the loaded model {model}; "
                     f"its heads are: {', '.join(sorted(calc.available_heads))}"
                 )
+        # The elements the loaded model covers. For a foundation model the
+        # worker has already checked the variant's declared elements; a local
+        # file may cover fewer.
+        self._atomic_numbers = frozenset(
+            int(z) for z in self._mace_calculator().z_table.zs
+        )
 
     def _mace_calculator(self):
         """The MACECalculator, also when mace_mp wraps it with D3 in a
@@ -76,20 +84,34 @@ class MACEExecutor(ModelExecutor[MACE]):
     ) -> ModelResult:
         import numpy as np
 
+        if Property.STRESS in properties and not all(structure.pbc):
+            raise ValueError(
+                "stress needs a structure periodic in all three directions"
+            )
+        missing = sorted(set(structure.numbers) - self._atomic_numbers)
+        if missing:
+            raise UnsupportedStructureError(
+                f"the loaded model does not cover atomic numbers {missing}"
+            )
+
         atoms = self.convert_structure(structure)
         atoms.calc = self._calc
 
         # ModelResult holds a float energy and float64 arrays whatever dtype
         # the model ran in (float32 by default); np.array copies, so the result
-        # owns its memory.
-        if Property.FORCES in properties:
-            forces = np.array(atoms.get_forces(), dtype=np.float64)
-        else:
-            forces = None
-
+        # owns its memory. The calculator computes everything in one pass and
+        # caches it for the atoms, so each property costs nothing extra.
+        energy = forces = stress = energies = None
         if Property.ENERGY in properties:
             energy = float(atoms.get_potential_energy())
-        else:
-            energy = None
+        if Property.FORCES in properties:
+            forces = np.array(atoms.get_forces(), dtype=np.float64)
+        if Property.ENERGIES in properties:
+            energies = np.array(atoms.get_potential_energies(), dtype=np.float64)
+        if Property.STRESS in properties:
+            # ase's sign convention, in eV/Å³, as a 3×3 array.
+            stress = np.array(atoms.get_stress(voigt=False), dtype=np.float64)
 
-        return ModelResult(energy=energy, forces=forces)
+        return ModelResult(
+            energy=energy, forces=forces, stress=stress, energies=energies
+        )

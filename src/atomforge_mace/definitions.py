@@ -1,10 +1,27 @@
+from atomforge_core.elements import symbol
 from atomforge_core.model.metadata import ModelMetadata, Reference, VariantInfo
 from atomforge_core.property import Property
 from atomforge_core.resources.resource_caps import ResourceCapabilities
 
 model_kind = "mace"
 
-MACESupportedProperties = frozenset({Property.ENERGY, Property.FORCES})
+# MACECalculator implements all four for every model type the plugin loads
+# (mace.calculators.mace, implemented_properties): stress by differentiating
+# the energy with respect to strain, and the per-atom energies as the model's
+# node energies, which sum to the energy. With dispersion, mace_mp sums it
+# with torch-dftd's D3 calculator in an ase SumCalculator, and torch-dftd
+# has no per-atom energies (TorchDFTD3Calculator.implemented_properties).
+_PROPERTIES = frozenset({Property.ENERGY, Property.FORCES, Property.STRESS})
+
+
+def mace_supported_properties(spec) -> frozenset[Property]:
+    """Depends on a setting, dispersion, against the rule that a per-spec
+    declaration depends on variant fields only: dispersion takes the
+    per-atom energies away (see the engineering log, MACE review)."""
+    if spec.dispersion:
+        return _PROPERTIES
+    return _PROPERTIES | {Property.ENERGIES}
+
 
 MACEResourceCapabilities = ResourceCapabilities(
     accelerator=["cpu", "cuda"],
@@ -103,8 +120,22 @@ _VARIANTS = {
 }
 
 
+# Every checkpoint covers the same 89 elements, H to Bi and Ac to Pu (their
+# atomic number tables, recorded in tests/mace_values.json).
+_ELEMENTS = frozenset(symbol(z) for z in (*range(1, 84), *range(89, 95)))
+
+
 def checkpoint_url(model: str) -> str:
     return _VARIANTS[model][0]
+
+
+def checkpoint_source(spec) -> str:
+    """What the executor passes to mace_mp: the pinned URL, not the name, so
+    that a newer mace-torch (the latest profile) cannot map the name to
+    another file than the one variant_info records; or the local file."""
+    if spec.weights is not None:
+        return str(spec.weights.path)
+    return checkpoint_url(spec.model)
 
 
 # The heads of the multihead models, as their checkpoints list them
@@ -160,4 +191,5 @@ def mace_variant_info(spec) -> VariantInfo:
         training_data=training_data,
         level_of_theory=level_of_theory,
         checkpoint=url,
+        elements=_ELEMENTS,
     )

@@ -1,7 +1,7 @@
 import os
-from pathlib import Path
 import shutil
 import urllib.request
+from pathlib import Path
 
 from atomforge_core.model.weights import LocalWeights
 from atomforge_core.resources.resource_models import ExecutionResources
@@ -69,9 +69,22 @@ def test_mace_profile_constraints():
 
     assert tested.python == "==3.12.*"
     assert frozenset(tested.requirements) == frozenset(
-        ("mace-torch==0.3.16", "torch==2.14.0", "ase==3.29.0")
+        (
+            "mace-torch==0.3.16",
+            "torch==2.14.0",
+            "numpy==2.5.4",
+            "ase==3.29.0",
+            "torch-dftd==0.5.3",
+            "pymatgen==2026.10.24",
+        )
     )
     assert latest.python == "<3.15,>=3.12"
     assert frozenset(latest.requirements) == frozenset(
-        ("mace-torch>=0.3.16", "torch>=2.14.0", "ase>=3.29.0")
+        (
+            "mace-torch>=0.3.16",
+            "torch>=2.14.0",
+            "ase>=3.29.0",
+            "torch-dftd>=0.5.3",
+            "pymatgen>=2026.10.24",
+        )
     )
