@@ -1,0 +1,32 @@
+# CI for a plugin of the atomfg workspace. It tests the plugin against the released
+# atomforge from PyPI: the reusable workflow ignores the plugin's path sources
+# (../../atomforge/...), which are for development in the workspace. See the
+# workflow for its inputs.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    uses: atomfg/atomforge/.github/workflows/plugin-tests.yml@main
+    with:
+      # mace's checkpoint cache, and the tests' copy for the local weights
+      # contract.
+      cache-paths: |
+        ~/.cache/mace
+        ~/.cache/atomforge-mace-tests
+      # The CPU torch index mirrors requests only at 2.28.1, and pymatgen
+      # (through torch-dftd) needs >=2.32.5: take each package at its best
+      # version across the indexes. torch still resolves to the +cpu build.
+      index-strategy: unsafe-best-match
